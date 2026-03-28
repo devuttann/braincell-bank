@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Braincell Bank 🧠</title>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Patrick+Hand&display=swap" rel="stylesheet"/>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { overflow: hidden; background: #fdf6e3; font-family: 'Caveat', cursive; }
+    canvas { display: block; }
+
+    /* Chat overlay */
+    #chat-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(80,60,40,0.55);
+      z-index: 100;
+      justify-content: center;
+      align-items: center;
+    }
+    #chat-overlay.visible { display: flex; }
+    #chat-box {
+      background: #fffbf0;
+      border: 3.5px solid #5c3d1e;
+      border-radius: 18px;
+      width: min(600px, 92vw);
+      height: min(520px, 85vh);
+      display: flex;
+      flex-direction: column;
+      box-shadow: 6px 6px 0 #5c3d1e;
+      position: relative;
+      overflow: hidden;
+    }
+    #chat-header {
+      background: #f7c948;
+      border-bottom: 3.5px solid #5c3d1e;
+      padding: 14px 20px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    #chat-header h2 { font-size: 28px; color: #3a2200; }
+    #chat-close {
+      background: #e05c5c;
+      border: 2.5px solid #5c3d1e;
+      border-radius: 50%;
+      width: 36px; height: 36px;
+      font-size: 20px;
+      cursor: pointer;
+      font-family: 'Caveat', cursive;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 2px 2px 0 #5c3d1e;
+      transition: transform 0.1s;
+    }
+    #chat-close:hover { transform: scale(1.1); }
+    #messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Ccircle cx='50' cy='50' r='1.5' fill='%23e0d0b0' opacity='0.5'/%3E%3C/svg%3E");
+    }
+    .msg-bubble {
+      max-width: 72%;
+      padding: 10px 14px;
+      border-radius: 16px;
+      font-size: 20px;
+      border: 2.5px solid #5c3d1e;
+      line-height: 1.3;
+      word-break: break-word;
+      position: relative;
+    }
+    .msg-bubble.me {
+      background: #a8e6cf;
+      align-self: flex-end;
+      border-bottom-right-radius: 4px;
+      box-shadow: 3px 3px 0 #5c3d1e;
+    }
+    .msg-bubble.them {
+      background: #ffd3a5;
+      align-self: flex-start;
+      border-bottom-left-radius: 4px;
+      box-shadow: 3px 3px 0 #5c3d1e;
+    }
+    .msg-sender {
+      font-size: 13px;
+      color: #7a5c2e;
+      margin-bottom: 2px;
+      font-weight: 700;
+    }
+    #chat-input-row {
+      display: flex;
+      border-top: 3px solid #5c3d1e;
+      background: #fff9e6;
+    }
+    #chat-input {
+      flex: 1;
+      border: none;
+      padding: 12px 16px;
+      font-size: 21px;
+      font-family: 'Caveat', cursive;
+      background: transparent;
+      outline: none;
+      color: #3a2200;
+    }
+    #chat-send {
+      background: #f7c948;
+      border: none;
+      border-left: 3px solid #5c3d1e;
+      padding: 12px 22px;
+      font-size: 22px;
+      cursor: pointer;
+      font-family: 'Caveat', cursive;
+      font-weight: 700;
+      color: #3a2200;
+      transition: background 0.15s;
+    }
+    #chat-send:hover { background: #e8b820; }
+
+    /* Share overlay */
+    #share-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(80,60,40,0.55);
+      z-index: 100;
+      justify-content: center;
+      align-items: center;
+    }
+    #share-overlay.visible { display: flex; }
+    #share-box {
+      background: #fffbf0;
+      border: 3.5px solid #5c3d1e;
+      border-radius: 18px;
+      width: min(480px, 92vw);
+      padding: 0 0 24px 0;
+      box-shadow: 6px 6px 0 #5c3d1e;
+      position: relative;
+      overflow: hidden;
+    }
+    #share-header {
+      background: #c9e4ff;
+      border-bottom: 3.5px solid #5c3d1e;
+      padding: 14px 20px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    #share-header h2 { font-size: 28px; color: #1a2a4a; }
+    #share-close {
+      background: #e05c5c;
+      border: 2.5px solid #5c3d1e;
+      border-radius: 50%;
+      width: 36px; height: 36px;
+      font-size: 20px;
+      cursor: pointer;
+      font-family: 'Caveat', cursive;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 2px 2px 0 #5c3d1e;
+    }
+    #share-close:hover { transform: scale(1.1); }
+    #share-body { padding: 22px 28px; }
+    #share-body p { font-size: 21px; color: #3a2200; margin-bottom: 14px; line-height: 1.4; }
+    #share-count-row { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+    #share-count {
+      width: 80px;
+      font-size: 26px;
+      font-family: 'Caveat', cursive;
+      border: 2.5px solid #5c3d1e;
+      border-radius: 10px;
+      padding: 6px 12px;
+      background: #fff9e6;
+      color: #3a2200;
+      outline: none;
+    }
+    #share-btn {
+      background: #a8e6cf;
+      border: 2.5px solid #5c3d1e;
+      border-radius: 12px;
+      padding: 10px 22px;
+      font-size: 22px;
+      font-family: 'Caveat', cursive;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 3px 3px 0 #5c3d1e;
+      color: #1a3a2a;
+      transition: transform 0.1s;
+    }
+    #share-btn:hover { transform: scale(1.04); }
+    #share-error { color: #c0392b; font-size: 18px; min-height: 22px; margin-top: 4px; }
+    #shared-list { margin-top: 14px; }
+    #shared-list h3 { font-size: 20px; color: #5c3d1e; margin-bottom: 8px; }
+    .shared-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #ffefd5;
+      border: 2px solid #c89a5e;
+      border-radius: 10px;
+      padding: 8px 14px;
+      margin-bottom: 7px;
+      font-size: 19px;
+      color: #3a2200;
+    }
+    .return-btn {
+      background: #f7a8a8;
+      border: 2px solid #5c3d1e;
+      border-radius: 8px;
+      padding: 4px 14px;
+      font-size: 17px;
+      font-family: 'Caveat', cursive;
+      cursor: pointer;
+      font-weight: 700;
+      box-shadow: 2px 2px 0 #5c3d1e;
+      transition: transform 0.1s;
+    }
+    .return-btn:hover { transform: scale(1.05); }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 32px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #3a2200;
+      color: #fdf6e3;
+      padding: 13px 28px;
+      border-radius: 14px;
+      font-size: 21px;
+      font-family: 'Caveat', cursive;
+      border: 2.5px solid #f7c948;
+      box-shadow: 4px 4px 0 #f7c948;
+      z-index: 999;
+      transition: transform 0.4s cubic-bezier(.34,1.56,.64,1);
+      pointer-events: none;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* Scrollbar styling */
+    #messages::-webkit-scrollbar { width: 6px; }
+    #messages::-webkit-scrollbar-track { background: transparent; }
+    #messages::-webkit-scrollbar-thumb { background: #c89a5e; border-radius: 4px; }
+  </style>
+</head>
+<body>
+
+<!-- Chat Overlay -->
+<div id="chat-overlay">
+  <div id="chat-box">
+    <div id="chat-header">
+      <h2>💬 Chat</h2>
+      <button id="chat-close">✕</button>
+    </div>
+    <div id="messages"></div>
+    <div id="chat-input-row">
+      <input id="chat-input" type="text" placeholder="Type something..." maxlength="200" />
+      <button id="chat-send">Send ✈️</button>
+    </div>
+  </div>
+</div>
+
+<!-- Share Braincell Overlay -->
+<div id="share-overlay">
+  <div id="share-box">
+    <div id="share-header">
+      <h2>🧠 Share Braincell</h2>
+      <button id="share-close">✕</button>
+    </div>
+    <div id="share-body">
+      <p id="share-desc">How many braincells do you want to share?</p>
+      <div id="share-count-row">
+        <input id="share-count" type="number" min="1" max="5" value="1" />
+        <button id="share-btn">Share! 🎁</button>
+      </div>
+      <div id="share-error"></div>
+      <div id="shared-list">
+        <h3>Braincells you're currently holding:</h3>
+        <div id="shared-items"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+// ─── State ────────────────────────────────────────────────────────────────────
+const socket = io();
+
+let currentUser = null; // 'dev' or 'tejasree'
+let appState = null;    // server data
+let screen = 'login';   // 'login' | 'home'
+let passwordInput = '';
+let loginError = '';
+let loginShake = 0;
+
+// ─── Socket events ────────────────────────────────────────────────────────────
+socket.on('connect', () => {
+  fetch('/state').then(r => r.json()).then(data => { appState = data; });
+});
+
+socket.on('state_update', (data) => {
+  appState = data;
+  renderSharedItems();
+});
+
+socket.on('new_message', (msg) => {
+  appendMessage(msg);
+});
+
+socket.on('error_msg', (msg) => showToast(msg));
+
+// ─── p5 sketch ────────────────────────────────────────────────────────────────
+new p5(function(p) {
+
+  // Wobbly button system
+  const buttons = {};
+
+  // Fonts
+  let handFont;
+
+  // Password field
+  let pwField = { x:0, y:0, w:340, h:54, active:false };
+
+  // Animated bulbs
+  let bulbGlow = 0;
+  let bulbDir = 1;
+  let bgNoise = [];
+  let loginBtnHover = false;
+
+  p.preload = function() {
+    // nothing to preload — Google font loaded via CSS
+  };
+
+  p.setup = function() {
+    p.createCanvas(p.windowWidth, p.windowHeight);
+    p.textFont('Caveat');
+    // Generate scattered bg squiggles once
+    for (let i = 0; i < 40; i++) {
+      bgNoise.push({
+        x: p.random(p.width),
+        y: p.random(p.height),
+        r: p.random(20, 80),
+        angle: p.random(p.TWO_PI),
+        col: p.random(['#f7e0bb','#e8d5b0','#f0dfc0'])
+      });
+    }
+  };
+
+  p.windowResized = function() {
+    p.resizeCanvas(p.windowWidth, p.windowHeight);
+  };
+
+  p.draw = function() {
+    p.background('#fdf6e3');
+    drawBgTexture();
+
+    bulbGlow += 0.04 * bulbDir;
+    if (bulbGlow > 1 || bulbGlow < 0) bulbDir *= -1;
+
+    if (screen === 'login') drawLogin();
+    else if (screen === 'home') drawHome();
+  };
+
+  // ── Background texture ──────────────────────────────────────────────────────
+  function drawBgTexture() {
+    p.noFill();
+    for (let b of bgNoise) {
+      p.stroke(b.col);
+      p.strokeWeight(1.5);
+      p.beginShape();
+      for (let a = b.angle; a < b.angle + p.TWO_PI; a += 0.25) {
+        let r = b.r + p.sin(a * 3 + p.frameCount * 0.005) * 5;
+        p.vertex(b.x + r * p.cos(a), b.y + r * p.sin(a));
+      }
+      p.endShape(p.CLOSE);
+    }
+  }
+
+  // ── Login screen ────────────────────────────────────────────────────────────
+  function drawLogin() {
+    let cx = p.width / 2;
+    let cy = p.height / 2;
+
+    // Title
+    drawWobblyBox(cx - 260, 70, 520, 90, '#f7c948', '#5c3d1e', 4);
+    p.fill('#3a2200');
+    p.noStroke();
+    p.textSize(46);
+    p.textAlign(p.CENTER, p.CENTER);
+    p.text('🧠 Braincell Bank', cx, 115);
+
+    // Subtitle
+    p.textSize(24);
+    p.fill('#7a5c2e');
+    p.text('a two-player experiment', cx, 175);
+
+    // "Give your password:" label
+    p.textSize(32);
+    p.fill('#3a2200');
+    p.text('Give your password:', cx, cy - 60);
+
+    // Password box
+    let bx = cx - 170, by = cy - 28;
+    let shakeMag = loginShake > 0 ? p.sin(loginShake * 1.5) * 10 : 0;
+    drawWobblyBox(bx + shakeMag, by, 340, 54, '#fff9e6', '#5c3d1e', 3);
+    if (pwField.active) {
+      // cursor blink
+      p.stroke('#f7c948');
+      p.strokeWeight(2);
+      if (p.frameCount % 60 < 30) {
+        let tw = p.textWidth('*'.repeat(passwordInput.length));
+        p.line(bx + 170 + tw / 2 + 6 + shakeMag, by + 12, bx + 170 + tw / 2 + 6 + shakeMag, by + 42);
+      }
+    }
+    p.noStroke();
+    p.fill('#3a2200');
+    p.textSize(28);
+    p.textAlign(p.CENTER, p.CENTER);
+    p.text('*'.repeat(passwordInput.length), bx + 170 + shakeMag, by + 27);
+
+    if (loginShake > 0) loginShake -= 6;
+
+    // Login button
+    let btnX = cx - 80, btnY = cy + 45;
+    let hovering = p.mouseX > btnX && p.mouseX < btnX + 160 &&
+                   p.mouseY > btnY && p.mouseY < btnY + 50;
+    drawWobblyBox(btnX + (hovering ? 2 : 0), btnY + (hovering ? 2 : 0),
+                  160, 50, hovering ? '#e8b820' : '#f7c948', '#5c3d1e', 3);
+    p.fill('#3a2200');
+    p.textSize(26);
+    p.text('Enter ✨', cx, btnY + 25);
+
+    // Error message
+    if (loginError) {
+      p.fill('#c0392b');
+      p.textSize(22);
+      p.text(loginError, cx, cy + 120);
+    }
+
+    // Store button region for click detection
+    buttons.loginBtn = { x: btnX, y: btnY, w: 160, h: 50 };
+    buttons.pwBox = { x: bx, y: by, w: 340, h: 54 };
+  }
+
+  // ── Home screen ─────────────────────────────────────────────────────────────
+  function drawHome() {
+    if (!appState || !currentUser) return;
+    let cx = p.width / 2;
+    let name = currentUser === 'dev' ? 'Dev' : 'Tejasree';
+    let bulbData = appState.bulbs[currentUser];
+    let totalBulbs = 5;
+
+    // Header
+    drawWobblyBox(cx - 280, 18, 560, 72, '#f7c948', '#5c3d1e', 3.5);
+    p.fill('#3a2200');
+    p.noStroke();
+    p.textAlign(p.CENTER, p.CENTER);
+    p.textSize(38);
+    p.text(`Welcome, ${name}! 👋`, cx, 54);
+
+    // Bulbs section label
+    p.textSize(26);
+    p.fill('#7a5c2e');
+    p.text('Your braincells:', cx, 120);
+
+    // Draw 5 bulbs
+    let bulbSpacing = 90;
+    let startX = cx - (totalBulbs - 1) * bulbSpacing / 2;
+    let bulbY = 185;
+
+    // Count owned bulbs
+    let ownedBulbs = bulbData.owned;
+
+    // Find shared bulbs for current user (received)
+    let receivedShares = appState.sharedBulbs
+      ? appState.sharedBulbs.filter(s => s.to === currentUser)
+      : [];
+    let sentShares = appState.sharedBulbs
+      ? appState.sharedBulbs.filter(s => s.from === currentUser)
+      : [];
+
+    // Render bulbs
+    let bulbStates = [];
+    let lit = 0;
+    for (let i = 0; i < totalBulbs; i++) {
+      let bx = startX + i * bulbSpacing;
+      if (lit < ownedBulbs) {
+        // Check if this is a received bulb
+        let isReceived = false;
+        let sharedBy = null;
+        let receivedCount = receivedShares.reduce((a, s) => a + s.count, 0);
+        let ownedMinusReceived = ownedBulbs - receivedCount;
+        if (lit >= ownedMinusReceived) {
+          isReceived = true;
+          // Find which share gave this
+          let leftover = lit - ownedMinusReceived;
+          let cumulative = 0;
+          for (let s of receivedShares) {
+            cumulative += s.count;
+            if (leftover < cumulative) { sharedBy = s.from; break; }
+          }
+        }
+        drawBulb(bx, bulbY, true, isReceived, sharedBy);
+        lit++;
+      } else {
+        drawBulb(bx, bulbY, false, false, null);
+      }
+      bulbStates.push({ x: bx, y: bulbY });
+    }
+    buttons.bulbs = bulbStates;
+
+    // Stats text
+    p.textSize(20);
+    p.fill('#5c3d1e');
+    p.textAlign(p.CENTER);
+    p.text(`${ownedBulbs} / ${totalBulbs} braincells`, cx, bulbY + 70);
+
+    // Shared info
+    if (sentShares.length > 0) {
+      let txt = sentShares.map(s => `${s.count} lent to ${capitalize(s.to)}`).join(', ');
+      p.fill('#a0522d');
+      p.textSize(18);
+      p.text('Currently lending: ' + txt, cx, bulbY + 96);
+    }
+
+    // Menu buttons
+    let menuY = p.height / 2 + 40;
+    let btnW = 220, btnH = 70;
+
+    // Chat button
+    let chatBtnX = cx - btnW - 20;
+    let chatHov = p.mouseX > chatBtnX && p.mouseX < chatBtnX + btnW &&
+                  p.mouseY > menuY && p.mouseY < menuY + btnH;
+    drawWobblyBox(chatBtnX + (chatHov ? 3 : 0), menuY + (chatHov ? 3 : 0),
+                  btnW, btnH, chatHov ? '#ffd3a5' : '#ffefd5', '#5c3d1e', 3.5);
+    p.fill('#3a2200');
+    p.textSize(30);
+    p.textAlign(p.CENTER, p.CENTER);
+    p.text('💬 Chat', chatBtnX + btnW / 2, menuY + btnH / 2);
+    buttons.chatBtn = { x: chatBtnX, y: menuY, w: btnW, h: btnH };
+
+    // Share button
+    let shareBtnX = cx + 20;
+    let shareHov = p.mouseX > shareBtnX && p.mouseX < shareBtnX + btnW &&
+                   p.mouseY > menuY && p.mouseY < menuY + btnH;
+    drawWobblyBox(shareBtnX + (shareHov ? 3 : 0), menuY + (shareHov ? 3 : 0),
+                  btnW, btnH, shareHov ? '#c9e4ff' : '#dff0ff', '#5c3d1e', 3.5);
+    p.fill('#3a2200');
+    p.textSize(30);
+    p.textAlign(p.CENTER, p.CENTER);
+    p.text('🧠 Share braincell', shareBtnX + btnW / 2, menuY + btnH / 2);
+    buttons.shareBtn = { x: shareBtnX, y: menuY, w: btnW, h: btnH };
+
+    // Footer
+    p.textSize(16);
+    p.fill('#c0a070');
+    p.textAlign(p.CENTER);
+    p.text('Online: ' + (window._onlineUsers || []).join(', '), cx, p.height - 22);
+  }
+
+  // ── Draw a hand-drawn style wobbly box ──────────────────────────────────────
+  function drawWobblyBox(x, y, w, h, fillCol, strokeCol, sw) {
+    p.push();
+    p.fill(fillCol);
+    p.stroke(strokeCol);
+    p.strokeWeight(sw);
+    p.beginShape();
+    let segs = 24;
+    // Top edge
+    for (let i = 0; i <= segs; i++) {
+      let t = i / segs;
+      let jitter = (i === 0 || i === segs) ? 0 : p.random(-2.5, 2.5);
+      p.curveVertex(x + w * t + jitter, y + jitter);
+    }
+    // Right edge
+    for (let i = 0; i <= segs; i++) {
+      let t = i / segs;
+      let jitter = (i === 0 || i === segs) ? 0 : p.random(-2.5, 2.5);
+      p.curveVertex(x + w + jitter, y + h * t + jitter);
+    }
+    // Bottom edge
+    for (let i = segs; i >= 0; i--) {
+      let t = i / segs;
+      let jitter = (i === 0 || i === segs) ? 0 : p.random(-2.5, 2.5);
+      p.curveVertex(x + w * t + jitter, y + h + jitter);
+    }
+    // Left edge
+    for (let i = segs; i >= 0; i--) {
+      let t = i / segs;
+      let jitter = (i === 0 || i === segs) ? 0 : p.random(-2.5, 2.5);
+      p.curveVertex(x + jitter, y + h * t + jitter);
+    }
+    p.endShape(p.CLOSE);
+    p.pop();
+  }
+
+  // ── Draw a lightbulb ────────────────────────────────────────────────────────
+  function drawBulb(x, y, lit, isReceived, sharedBy) {
+    p.push();
+    let glow = lit ? (0.6 + 0.4 * bulbGlow) : 0;
+
+    // Glow halo
+    if (lit) {
+      let glowCol = isReceived ? p.color(180, 220, 255, 80) : p.color(255, 230, 80, 80);
+      for (let r = 38; r > 0; r -= 6) {
+        glowCol.setAlpha(glow * 60 * (r / 38));
+        p.fill(glowCol);
+        p.noStroke();
+        p.ellipse(x, y - 10, r * 2, r * 2);
+      }
+    }
+
+    // Bulb body
+    p.stroke('#5c3d1e');
+    p.strokeWeight(2.5);
+    if (lit) {
+      p.fill(isReceived ? p.color(100, 180, 255, 230) : p.color(255, 230, 50, 230));
+    } else {
+      p.fill('#d0c8b8');
+    }
+    // Draw bulb glass (circle + triangle base)
+    p.ellipse(x, y - 14, 44, 44);
+
+    // Bulb base
+    p.fill(lit ? (isReceived ? '#7ab8e8' : '#e8c42a') : '#b0a898');
+    p.rect(x - 10, y + 8, 20, 8, 3);
+    p.rect(x - 8, y + 16, 16, 7, 2);
+    p.rect(x - 6, y + 23, 12, 5, 2);
+
+    // Filament
+    if (lit) {
+      p.stroke(isReceived ? '#3090e8' : '#f7c948');
+      p.strokeWeight(1.5);
+      p.noFill();
+      p.beginShape();
+      p.vertex(x - 6, y + 6);
+      p.bezierVertex(x - 3, y - 2, x + 3, y - 8, x, y - 14);
+      p.bezierVertex(x - 3, y - 8, x + 3, y - 2, x + 6, y + 6);
+      p.endShape();
+    }
+
+    // Label if received
+    if (isReceived && sharedBy) {
+      p.fill('#1a4a8a');
+      p.noStroke();
+      p.textSize(11);
+      p.textAlign(p.CENTER, p.TOP);
+      p.text(`from\n${capitalize(sharedBy)}`, x, y + 32);
+    }
+
+    p.pop();
+  }
+
+  function capitalize(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+  // ── Input handling ───────────────────────────────────────────────────────────
+  p.mousePressed = function() {
+    if (screen === 'login') {
+      // Click password box
+      if (inBtn(p.mouseX, p.mouseY, buttons.pwBox)) {
+        pwField.active = true;
+      } else {
+        pwField.active = false;
+      }
+      // Click login button
+      if (inBtn(p.mouseX, p.mouseY, buttons.loginBtn)) {
+        attemptLogin();
+      }
+    } else if (screen === 'home') {
+      if (inBtn(p.mouseX, p.mouseY, buttons.chatBtn)) openChat();
+      if (inBtn(p.mouseX, p.mouseY, buttons.shareBtn)) openShare();
+    }
+  };
+
+  p.keyPressed = function() {
+    if (screen === 'login' && pwField.active) {
+      if (p.keyCode === p.BACKSPACE) {
+        passwordInput = passwordInput.slice(0, -1);
+        loginError = '';
+      } else if (p.keyCode === p.ENTER || p.keyCode === 13) {
+        attemptLogin();
+      } else if (p.key && p.key.length === 1) {
+        if (passwordInput.length < 20) passwordInput += p.key;
+        loginError = '';
+      }
+    } else if (screen === 'home') {
+      // nothing
+    }
+  };
+
+  function inBtn(mx, my, btn) {
+    if (!btn) return false;
+    return mx > btn.x && mx < btn.x + btn.w && my > btn.y && my < btn.y + btn.h;
+  }
+
+  function attemptLogin() {
+    if (passwordInput === 'oooh') {
+      currentUser = 'tejasree';
+      screen = 'home';
+      loginError = '';
+      socket.emit('login', 'Tejasree');
+      fetch('/state').then(r => r.json()).then(d => { appState = d; });
+    } else if (passwordInput === 'aysheri') {
+      currentUser = 'dev';
+      screen = 'home';
+      loginError = '';
+      socket.emit('login', 'Dev');
+      fetch('/state').then(r => r.json()).then(d => { appState = d; });
+    } else {
+      loginError = 'Wrong password! Try again 🙈';
+      loginShake = 60;
+      passwordInput = '';
+    }
+  }
+}); // end p5
+
+// ─── Online users ─────────────────────────────────────────────────────────────
+window._onlineUsers = [];
+socket.on('online_users', (users) => { window._onlineUsers = users; });
+
+// ─── Chat ─────────────────────────────────────────────────────────────────────
+function openChat() {
+  fetch('/state').then(r => r.json()).then(data => {
+    const container = document.getElementById('messages');
+    container.innerHTML = '';
+    (data.messages || []).forEach(appendMessage);
+    document.getElementById('chat-overlay').classList.add('visible');
+    setTimeout(() => container.scrollTop = container.scrollHeight, 50);
+  });
+}
+
+function appendMessage(msg) {
+  const container = document.getElementById('messages');
+  if (!container) return;
+  const div = document.createElement('div');
+  div.className = 'msg-bubble ' + (msg.from.toLowerCase() === (window.currentUser || '') ? 'me' : 'them');
+  const sender = document.createElement('div');
+  sender.className = 'msg-sender';
+  sender.textContent = msg.from;
+  const text = document.createElement('div');
+  text.textContent = msg.text;
+  div.appendChild(sender);
+  div.appendChild(text);
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+  // Limit to 20 shown
+  while (container.children.length > 20) container.removeChild(container.firstChild);
+}
+
+document.getElementById('chat-close').addEventListener('click', () => {
+  document.getElementById('chat-overlay').classList.remove('visible');
+});
+
+document.getElementById('chat-send').addEventListener('click', sendMsg);
+document.getElementById('chat-input').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') sendMsg();
+});
+
+function sendMsg() {
+  const inp = document.getElementById('chat-input');
+  const text = inp.value.trim();
+  if (!text || !currentUser) return;
+  const name = currentUser === 'dev' ? 'Dev' : 'Tejasree';
+  socket.emit('send_message', { from: name, text });
+  inp.value = '';
+}
+
+// ─── Share Braincell ──────────────────────────────────────────────────────────
+function openShare() {
+  renderSharedItems();
+  document.getElementById('share-overlay').classList.add('visible');
+  const name = currentUser === 'dev' ? 'Dev' : 'Tejasree';
+  const other = currentUser === 'dev' ? 'Tejasree' : 'Dev';
+  document.getElementById('share-desc').textContent =
+    `You have ${appState?.bulbs[currentUser]?.owned ?? '?'} braincell(s). How many do you want to share with ${other}?`;
+}
+
+function renderSharedItems() {
+  const container = document.getElementById('shared-items');
+  if (!container || !appState) return;
+  const received = (appState.sharedBulbs || []).filter(s => s.to === currentUser);
+  container.innerHTML = '';
+  if (received.length === 0) {
+    container.innerHTML = '<div style="font-size:18px;color:#999">None right now 🌚</div>';
+    return;
+  }
+  received.forEach(share => {
+    const div = document.createElement('div');
+    div.className = 'shared-item';
+    div.innerHTML = `<span>🧠 x${share.count} from <b>${capitalize(share.from)}</b></span>
+      <button class="return-btn" onclick="returnBulbs('${share.id}')">Stop sharing</button>`;
+    container.appendChild(div);
+  });
+}
+
+function returnBulbs(shareId) {
+  socket.emit('return_bulbs', { shareId });
+  showToast('Braincell returned! 🔄');
+}
+
+document.getElementById('share-close').addEventListener('click', () => {
+  document.getElementById('share-overlay').classList.remove('visible');
+});
+
+document.getElementById('share-btn').addEventListener('click', () => {
+  const count = parseInt(document.getElementById('share-count').value);
+  const errorEl = document.getElementById('share-error');
+  if (!count || count < 1) { errorEl.textContent = 'Enter a valid number!'; return; }
+  const owned = appState?.bulbs[currentUser]?.owned ?? 0;
+  if (count > owned) {
+    errorEl.textContent = `You only have ${owned} braincell(s)! Can't send ${count}.`;
+    return;
+  }
+  errorEl.textContent = '';
+  const other = currentUser === 'dev' ? 'tejasree' : 'dev';
+  const fromName = currentUser === 'dev' ? 'Dev' : 'Tejasree';
+  const toName = currentUser === 'dev' ? 'Tejasree' : 'Dev';
+  socket.emit('share_bulbs', { from: fromName, to: toName, count });
+  showToast(`Shared ${count} braincell(s) with ${toName}! 🧠✨`);
+  document.getElementById('share-overlay').classList.remove('visible');
+});
+
+// ─── Toast ────────────────────────────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function capitalize(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : ''; }
+
+// Expose currentUser to message bubbles
+Object.defineProperty(window, 'currentUser', {
+  get() { return typeof currentUser !== 'undefined' ? currentUser : null; },
+  configurable: true
+});
+</script>
+</body>
+</html>
