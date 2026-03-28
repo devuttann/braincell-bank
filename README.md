@@ -1,10 +1,6 @@
-# 🧠 Braincell Bank
+# Braincell Bank
 
 A two-player app for Dev and Tejasree to chat and share braincells.
-
-## Passwords
-- **Tejasree:** `oooh`
-- **Dev:** `aysheri`
 
 ---
 
